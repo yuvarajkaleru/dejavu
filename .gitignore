@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+data/seed_state.json
+data/patterns_cache.json
+data/demo_cache.json

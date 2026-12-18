@@ -1,0 +1,75 @@
+{
+  "generated_at": "2026-12-17T19:19:20.280626+05:30",
+  "note": "Holdout scenarios: deliberately NOT included in acme_pay.json history, for demoing firefighter mode (new_alert_*) and pre-mortem mode (*_pr) against memory built from it.",
+  "scenarios": [
+    {
+      "name": "new_alert_matching_pattern_a",
+      "description": "Fresh firefighter-mode alert that should match the recurring 'payment-service DB pool shrink -> ledger-db connection timeout' pattern, without reusing exact wording from history.",
+      "kind": "firefighter_alert",
+      "service": "ledger-db",
+      "timestamp": "2026-12-11T20:47:00+05:30",
+      "alert_text": "PagerDuty: [SEV1] Checkout is down — payment-service throwing 503s, dashboards show ledger-db connection acquisition stuck at the pool ceiling",
+      "logs": [
+        "2026-12-11 20:47:03,902 ERROR payment_service.db.pool: TimeoutError: pool limit of size 16 overflow 0 reached, connection timed out, timeout=30s",
+        "2026-12-11 20:47:04,110 ERROR payment_service.routes.charge: unable to obtain DB connection for charge_id=ch_3bb21a after 30050ms",
+        "2026-12-11 20:47:05,400 WARNING payment_service.circuit_breaker: ledger-db circuit breaker OPEN, 7 consecutive failures",
+        "2026-12-11 20:47:06,880 ERROR payment_service.routes.charge: 503 returned, latency=30211ms, pool_in_use=16/16, pool_waiting=98",
+        "ledger-db: FATAL: sorry, too many clients already (pid=24710)",
+        "2026-12-11 20:47:07,015 INFO payment_service.deploy_log: pool max_connections last changed 5h ago via DEP rollout"
+      ]
+    },
+    {
+      "name": "new_alert_matching_pattern_b",
+      "description": "Fresh firefighter-mode alert that should match the recurring 'api-gateway cache TTL cut -> cache stampede / 5xx spike' pattern, without reusing exact wording from history.",
+      "kind": "firefighter_alert",
+      "service": "api-gateway",
+      "timestamp": "2026-12-09T13:05:00+05:30",
+      "alert_text": "Datadog monitor triggered: api-gateway error budget burned in 6 minutes, 5xx rate on /v1/* jumped from 0.3% to 22% right after a cache config rollout",
+      "logs": [
+        "2026-12-09 13:05:11.204 [error] upstream timed out (110: Connection timed out) while connecting to upstream, request: \"GET /v1/merchants/mch_8821/balance HTTP/1.1\"",
+        "2026-12-09 13:05:11.260 [warn] kong: cache MISS key=balance:acct_7734 ttl=8s (was 240s) — request_id=99a1c",
+        "2026-12-09 13:05:12.001 [error] kong: upstream pool exhausted for payment-service, 980 queued",
+        "2026-12-09 13:05:12.550 [crit] redis_cluster: cache-node-1 CPU at 95%, eviction rate spiking",
+        "Datadog: api-gateway 5xx_rate=22.4% (baseline 0.3%), origin_rps=7200 (baseline 420)"
+      ]
+    },
+    {
+      "name": "risky_pr_friday_payment_service_db_pool_change",
+      "description": "Pre-mortem holdout: a Friday payment-service PR shrinking the DB connection pool. Should score as high-risk by matching pattern (a), without reusing exact wording from any historical deploy.",
+      "kind": "premortem_pr",
+      "service": "payment-service",
+      "author": "Siddharth Desai",
+      "timestamp": "2026-12-18T15:30:00+05:30",
+      "pr_title": "Shrink payment-service connection pool to match new ledger-db capacity plan",
+      "pr_description": "ledger-db's new capacity plan caps per-service connections lower than today. This PR drops payment-service's max pool size from 52 to 16 per pod to comply. Tested in staging with synthetic load at ~30% of last Friday's peak traffic.",
+      "files_changed": [
+        "payment_service/db/pool.py",
+        "payment_service/config/settings.yaml"
+      ],
+      "config_changes": {
+        "db_pool_max_connections": {
+          "before": 52,
+          "after": 16
+        }
+      },
+      "expected_risk": "high",
+      "expected_pattern": "payment_pool_timeout"
+    },
+    {
+      "name": "safe_pr_auth_service_log_wording",
+      "description": "Pre-mortem holdout: a trivially low-risk auth-service change (log message wording only, no config/DB/cache/key/schema changes, deployed mid-week), on a service/topic with no related incident history in the seeded dataset. Should score low-risk.",
+      "kind": "premortem_pr",
+      "service": "auth-service",
+      "author": "Noah Fischer",
+      "timestamp": "2026-12-15T11:00:00+05:30",
+      "pr_title": "Clarify log message wording in login failure handler",
+      "pr_description": "Purely cosmetic: rewords two log lines in the login-failure handler for clarity in Datadog (e.g. 'invalid creds' -> 'invalid credentials supplied'). Only string literals inside log statements change - no behavior, config, schema, dependency, connection-pool, cache, or signing-key changes. Log level and fields are unchanged, so no new tests are needed.",
+      "files_changed": [
+        "auth-service/src/routes/login.js"
+      ],
+      "config_changes": {},
+      "expected_risk": "low",
+      "expected_pattern": null
+    }
+  ]
+}

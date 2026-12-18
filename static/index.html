@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DéjàVu — Incident Command Center</title>
+<link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <span class="brand-ring"></span>
+      <span class="brand-dot"></span>
+    </div>
+    <div class="brand-text">
+      <h1>Déjà<span class="accent">Vu</span></h1>
+      <p class="tagline">the on-call engineer that never forgets</p>
+    </div>
+  </div>
+
+  <div class="header-controls">
+    <div class="counter" id="memory-counter" title="Distinct incidents currently retained in Hindsight">
+      <span class="counter-label">Incidents remembered</span>
+      <span class="counter-value" id="memory-counter-value">—</span>
+    </div>
+
+    <button class="mem-toggle" id="memory-toggle" type="button" role="switch" aria-checked="true">
+      <span class="mem-toggle-pulse" aria-hidden="true"></span>
+      <span class="mem-toggle-label">MEMORY</span>
+      <span class="mem-toggle-state" id="memory-toggle-state">ON</span>
+    </button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab-btn active" data-tab="firefighter" role="tab" aria-selected="true">
+    <span class="tab-index">01</span> Firefighter
+  </button>
+  <button class="tab-btn" data-tab="premortem" role="tab" aria-selected="false">
+    <span class="tab-index">02</span> Pre-mortem
+  </button>
+  <button class="tab-btn" data-tab="patterns" role="tab" aria-selected="false">
+    <span class="tab-index">03</span> Learned Patterns
+  </button>
+  <button class="tab-btn" data-tab="timeline" role="tab" aria-selected="false">
+    <span class="tab-index">04</span> Memory Timeline
+  </button>
+</nav>
+
+<main>
+
+  <!-- ===================== TAB 1 — FIREFIGHTER ===================== -->
+  <section id="tab-firefighter" class="tab-panel active">
+    <div class="panel-grid">
+
+      <div class="card form-card">
+        <div class="card-kicker">INPUT</div>
+        <h2>Diagnose an alert</h2>
+
+        <label class="field-label" for="ff-scenario">Load demo scenario</label>
+        <select id="ff-scenario" class="select">
+          <option value="">— choose a holdout alert —</option>
+        </select>
+
+        <label class="field-label" for="ff-alert">Alert text</label>
+        <textarea id="ff-alert" class="textarea" rows="3"
+          placeholder="PagerDuty: [SEV1] payment-service — elevated 503s on /v1/charge..."></textarea>
+
+        <label class="field-label" for="ff-logs">Log lines <span class="hint">(one per line)</span></label>
+        <textarea id="ff-logs" class="textarea mono" rows="7"
+          placeholder="2026-12-18 14:02:07 ERROR payment_service.db.pool: TimeoutError...&#10;ledger-db: FATAL: sorry, too many clients already"></textarea>
+
+        <div class="button-row">
+          <button id="ff-diagnose-btn" class="btn btn-primary" type="button">Diagnose</button>
+          <button id="ff-compare-btn" class="btn btn-ghost" type="button">Compare ON vs OFF</button>
+        </div>
+      </div>
+
+      <div class="card result-card" id="ff-result-card">
+        <div class="card-kicker">DIAGNOSIS</div>
+        <div class="empty-state" id="ff-empty-state">
+          <p>No diagnosis yet. Paste an alert and log lines, or load a demo scenario, then hit Diagnose.</p>
+        </div>
+        <div id="ff-result" class="result-body hidden"></div>
+      </div>
+
+    </div>
+
+    <div class="card compare-card hidden" id="ff-compare-card">
+      <div class="card-kicker">COMPARE — MEMORY OFF vs ON</div>
+      <div class="compare-summary" id="ff-compare-summary"></div>
+      <div class="compare-grid" id="ff-compare-grid"></div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 2 — PRE-MORTEM ===================== -->
+  <section id="tab-premortem" class="tab-panel">
+    <div class="panel-grid">
+
+      <div class="card form-card">
+        <div class="card-kicker">INPUT</div>
+        <h2>Assess a proposed deploy</h2>
+
+        <label class="field-label" for="pm-scenario">Load demo scenario</label>
+        <select id="pm-scenario" class="select">
+          <option value="">— choose a holdout PR —</option>
+        </select>
+
+        <label class="field-label" for="pm-title">PR title</label>
+        <input id="pm-title" class="input" type="text" placeholder="Reduce payment-service DB pool size..." />
+
+        <label class="field-label" for="pm-description">PR description</label>
+        <textarea id="pm-description" class="textarea" rows="4"
+          placeholder="Describe the change, why it's being made, and how it was tested..."></textarea>
+
+        <div class="field-row">
+          <div>
+            <label class="field-label" for="pm-service">Service</label>
+            <select id="pm-service" class="select">
+              <option>payment-service</option>
+              <option>auth-service</option>
+              <option>ledger-db</option>
+              <option>notification-service</option>
+              <option>api-gateway</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="pm-time">Planned deploy time</label>
+            <input id="pm-time" class="input" type="datetime-local" />
+          </div>
+        </div>
+
+        <div class="button-row">
+          <button id="pm-assess-btn" class="btn btn-primary" type="button">Assess risk</button>
+        </div>
+      </div>
+
+      <div class="card result-card" id="pm-result-card">
+        <div class="card-kicker">RISK ASSESSMENT</div>
+        <div class="empty-state" id="pm-empty-state">
+          <p>No assessment yet. Describe a PR, or load a demo scenario, then hit Assess risk.</p>
+        </div>
+        <div id="pm-result" class="result-body hidden"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== TAB 3 — LEARNED PATTERNS ===================== -->
+  <section id="tab-patterns" class="tab-panel">
+    <div class="panel-header">
+      <div>
+        <div class="card-kicker">CONSOLIDATED MEMORY</div>
+        <h2>What DéjàVu has learned</h2>
+        <p class="muted">Observations Hindsight has synthesized across retained incidents and deploys.</p>
+      </div>
+      <button id="patterns-refresh-btn" class="btn btn-ghost" type="button">Refresh</button>
+    </div>
+
+    <div class="empty-state" id="patterns-empty-state">
+      <p>No patterns loaded yet. Click Refresh — the bank needs some incidents seeded first.</p>
+    </div>
+    <div class="patterns-grid" id="patterns-grid"></div>
+  </section>
+
+  <!-- ===================== TAB 4 — MEMORY TIMELINE ===================== -->
+  <section id="tab-timeline" class="tab-panel">
+    <div class="card">
+      <div class="card-kicker">SEED HISTORY</div>
+      <h2>Replay Acme Pay's incident history into memory</h2>
+      <p class="muted">
+        Seeds data/acme_pay.json chronologically (deploys + incidents interleaved). Re-seeding reuses the
+        same document IDs, so it replaces rather than duplicates.
+      </p>
+
+      <div class="button-row">
+        <button class="btn btn-ghost" data-seed-limit="5" type="button">Seed 5</button>
+        <button class="btn btn-ghost" data-seed-limit="15" type="button">Seed 15</button>
+        <button class="btn btn-ghost" data-seed-limit="all" type="button">Seed all 25</button>
+        <button class="btn btn-danger" id="timeline-reset-btn" type="button">Reset bank</button>
+      </div>
+
+      <div class="progress-wrap hidden" id="seed-progress-wrap">
+        <div class="progress-label" id="seed-progress-label">Seeding into memory…</div>
+        <div class="progress-bar"><div class="progress-fill" id="seed-progress-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-kicker">CURRENT STATE</div>
+      <h2>Memory bank stats</h2>
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat"><span class="stat-label">Bank</span><span class="stat-value" id="stat-bank">—</span></div>
+        <div class="stat"><span class="stat-label">Incidents remembered</span><span class="stat-value" id="stat-incidents">—</span></div>
+        <div class="stat"><span class="stat-label">Memory units (facts)</span><span class="stat-value" id="stat-units">—</span></div>
+        <div class="stat"><span class="stat-label">Last seeded</span><span class="stat-value" id="stat-last-seeded">—</span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
